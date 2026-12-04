@@ -1,4 +1,4 @@
-import { skills, scene } from '../data/content.js';
+import { pillars, skills, scene } from '../data/content.js';
 
 // Canvas 2D keeps the site buildless. All particle objects and grid buckets are reused.
 export class Background {
@@ -16,14 +16,20 @@ export class Background {
     this.paused = false;
     this.slowFrames = 0;
     this.glow = this.sprite('255,95,8');
+    this.pillarGlows = new Map([...new Set(pillars.map(pillar => pillar.rgb))].map(rgb => [rgb, this.sprite(rgb)]));
+    this.skillById = new Map(skills.map(skill => [skill.id, skill]));
     this.smoke = this.sprite('96,79,87');
     this.resize = this.resize.bind(this);
     this.tick = this.tick.bind(this);
     window.addEventListener('resize', this.resize);
     window.addEventListener('pointermove', e => {
       this.pointer.x = e.clientX; this.pointer.y = e.clientY;
-      const index = e.target.closest('.scene-window') ? this.pillars.findIndex(p => Math.abs(e.clientX - p.x) < p.width && e.clientY > p.base - p.height - 70 && e.clientY < p.base) : -1;
-      const id = skills[index]?.id || null;
+      let id = null;
+      if (e.target.closest('.scene-window')) {
+        const node = this.skillDots.find(dot => Math.hypot(e.clientX - dot.x, e.clientY + this.dotOffset() - dot.y) < 8);
+        const pillar = this.pillars.find(p => Math.abs(e.clientX - p.x) < p.width / 2 && e.clientY > p.base - p.height - 50 && e.clientY < p.base);
+        id = node?.id || pillar?.id || null;
+      }
       if (id !== this.hovered) { this.hovered = id; document.dispatchEvent(new CustomEvent('pillar-hover', { detail: id })); }
     }, { passive: true });
     document.addEventListener('pointerleave', () => { this.pointer.x = -1000; });
@@ -55,17 +61,33 @@ export class Background {
     this.cols = Math.ceil(this.w / scene.connectionDistance) + 1;
     this.rows = Math.ceil(this.h / scene.connectionDistance) + 1;
     this.grid = Array.from({ length: this.cols * this.rows }, () => []);
-    this.flames = Array.from({ length: skills.length * scene.flamesPerPillar }, (_, i) => ({ pillar: i % skills.length, life: Math.random(), offset: Math.random() - .5, speed: .003 + Math.random() * .004, size: 3 + Math.random() * 9 }));
-    this.pillars = skills.map((skill, i) => ({
-      x: (this.mobile ? .05 : .48) * this.w + (i / (skills.length - 1)) * this.w * (this.mobile ? .9 : .48),
+    this.flames = Array.from({ length: pillars.length * scene.flamesPerPillar }, (_, i) => ({ pillar: i % pillars.length, life: Math.random(), offset: Math.random() - .5, speed: .003 + Math.random() * .004, size: 3 + Math.random() * 9 }));
+    this.pillars = pillars.map((pillar, i) => ({
+      ...pillar,
+      glow: this.pillarGlows.get(pillar.rgb),
+      x: (this.mobile ? .05 : .48) * this.w + (i / (pillars.length - 1)) * this.w * (this.mobile ? .9 : .48),
       base: this.h * (.72 + .11 * Math.sin(i * 2.1)),
-      height: Math.min(this.h * .32, 260) * skill.proficiency,
-      width: Math.max(12, Math.min(35, this.w * .024)),
+      height: Math.min(this.h * .32, 260) * pillar.height,
+      width: Math.max(7, Math.min(32, this.w * (this.mobile ? .03 : .017))),
     }));
+    const sceneWindow = document.querySelector('.scene-window').getBoundingClientRect();
+    this.sceneTop = sceneWindow.top + scrollY;
+    this.skillDots = skills.map((skill, i) => ({
+      id: skill.id,
+      x: sceneWindow.left + sceneWindow.width * (.06 + ((i * .618034) % 1) * .88),
+      y: sceneWindow.top + scrollY + sceneWindow.height * (.1 + ((i * .414214) % 1) * .8),
+    }));
+    this.skillDotsById = new Map(this.skillDots.map(dot => [dot.id, dot]));
+    this.anchors = new Map(this.skillDotsById);
+    this.pillars.forEach(pillar => this.anchors.set(pillar.id, { x: pillar.x, y: pillar.base - pillar.height - 42 }));
+    this.skillLinks = skills.flatMap(skill => skill.related
+      .filter(id => skill.id < id)
+      .map(id => [this.skillDotsById.get(skill.id), this.skillDotsById.get(id)]));
     this.schedule();
   }
-  select(id) { this.active = id; if (this.paused || this.reduced.matches) this.draw(); }
-  setPaused(value) { this.paused = value; this.schedule(); }
+  dotOffset() { return Math.min(scrollY, Math.max(0, this.sceneTop - 90)); }
+  select(id) { if (!this.ctx) return; this.active = id; if (this.paused || this.reduced.matches) this.draw(); }
+  setPaused(value) { if (!this.ctx) return; this.paused = value; this.schedule(); }
   schedule() {
     cancelAnimationFrame(this.frame);
     this.last = 0;
@@ -93,7 +115,7 @@ export class Background {
     c.fillStyle = '#05060a'; c.fillRect(0, 0, w, h);
     // Atmospheric backlight, lit from the same positions as the fire sources.
     c.globalAlpha = .22;
-    this.pillars.forEach(p => c.drawImage(this.glow, p.x - 130 + px, p.base - p.height - 140 + py, 260, 320));
+    this.pillars.forEach(p => c.drawImage(p.glow, p.x - 130 + px, p.base - p.height - 140 + py, 260, 320));
     c.globalAlpha = 1;
     // Distant city silhouette gives the foreground monuments scale.
     for (let i = 0; i < 40; i++) {
@@ -103,10 +125,10 @@ export class Background {
       for (let j = 0; j < 4; j++) c.fillRect(x + 5, h * .9 - height + 10 + j * 14, 2, 3);
       c.globalAlpha = 1;
     }
-    const active = skills.find(s => s.id === this.active);
+    const active = this.skillById.get(this.active);
     this.pillars.forEach((p, i) => {
       const x = p.x + px, y = p.base - p.height + py, bw = p.width;
-      const selected = this.active === skills[i].id;
+      const selected = this.active === p.id;
       const lit = calm || performance.now() - this.started > 850 + i * 85;
       // Tiered masonry, arches, cornices, and finials reference the monument.
       c.fillStyle = '#0a0d14'; c.fillRect(x - bw / 2, y, bw, p.height);
@@ -127,7 +149,7 @@ export class Background {
       if (lit) {
         c.globalCompositeOperation = 'lighter';
         c.globalAlpha = (selected ? .8 : .34) * scene.fireIntensity;
-        c.drawImage(this.glow, x - bw * 3, y - bw * 3, bw * 6, bw * 6);
+        c.drawImage(p.glow, x - bw * 3, y - bw * 3, bw * 6, bw * 6);
         c.globalCompositeOperation = 'source-over'; c.globalAlpha = 1;
       }
     });
@@ -136,14 +158,14 @@ export class Background {
     this.flames.forEach(f => {
       if (!calm && performance.now() - this.started < 850 + f.pillar * 85) return;
       f.life = (f.life + f.speed * dt) % 1;
-      const p = this.pillars[f.pillar], selected = this.active === skills[f.pillar].id;
+      const p = this.pillars[f.pillar], selected = this.active === p.id;
       const life = f.life, intensity = scene.fireIntensity * (selected ? 1.7 : 1) * (1 + scroll * .2);
       const x = p.x + px + f.offset * p.width * 1.4 + Math.sin(this.time * .025 + f.pillar + life * 5) * life * 15;
       const y = p.base - p.height + py - life * 105 * intensity;
       const size = f.size * (1 - life) * intensity;
       c.globalAlpha = (1 - life) * .65;
-      c.drawImage(this.glow, x - size * 2, y - size * 3, size * 4, size * 6);
-      c.fillStyle = life < .35 ? '#ffe5a0' : '#ff7908';
+      c.drawImage(p.glow, x - size * 2, y - size * 3, size * 4, size * 6);
+      c.fillStyle = life < .35 ? '#fff1da' : `rgb(${p.rgb})`;
       c.beginPath(); c.ellipse(x, y, Math.max(.3, size * .22), Math.max(.5, size * .8), f.offset * .3, 0, Math.PI * 2); c.fill();
       if (life > .55) c.fillRect(x + f.offset * 45, y - life * 85, 1.2, 2);
     });
@@ -187,6 +209,19 @@ export class Background {
         c.globalAlpha = .15; c.strokeStyle = '#00f0ff'; c.beginPath(); c.moveTo(p.x, p.y); c.lineTo(this.pointer.x, this.pointer.y); c.stroke();
       }
     });
+    const dotOffset = this.dotOffset();
+    c.strokeStyle = '#65c6d0';
+    for (const [from, to] of this.skillLinks) {
+      c.globalAlpha = .13 * networkFade;
+      c.beginPath(); c.moveTo(from.x, from.y - dotOffset); c.lineTo(to.x, to.y - dotOffset); c.stroke();
+    }
+    for (const dot of this.skillDots) {
+      const selected = active?.id === dot.id || active?.related.includes(dot.id);
+      c.globalAlpha = selected ? 1 : .65 * networkFade;
+      c.fillStyle = selected ? '#00f0ff' : '#a4d4df';
+      const radius = selected ? 3 : 1.6;
+      c.beginPath(); c.arc(dot.x, dot.y - dotOffset, radius, 0, Math.PI * 2); c.fill();
+    }
     // Fog passes in front of the mesh, partially obscuring dots and firelight.
     for (let i = 0; i < 9; i++) {
       const x = ((i * w / 6 + Math.sin(this.time * .0015 + i) * 100) % (w + 300)) - 150;
@@ -196,15 +231,20 @@ export class Background {
     }
     c.globalAlpha = 1;
     if (active) {
-      const i = skills.indexOf(active), p = this.pillars[i];
+      const anchor = id => {
+        const p = this.anchors.get(id);
+        return this.skillDotsById.get(id) === p ? { x: p.x, y: p.y - dotOffset } : { x: p.x + px, y: p.y + py };
+      };
+      const p = anchor(active.id);
       c.strokeStyle = '#00f0ff'; c.lineWidth = 1;
       active.related.forEach(id => {
-        const q = this.pillars[skills.findIndex(s => s.id === id)];
-        c.globalAlpha = .55; c.beginPath(); c.moveTo(p.x + px, p.base - p.height + py);
-        c.quadraticCurveTo((p.x + q.x) / 2, Math.min(p.base, q.base) - p.height - 100, q.x + px, q.base - q.height + py); c.stroke();
+        const q = anchor(id);
+        c.globalAlpha = .55; c.beginPath(); c.moveTo(p.x, p.y);
+        c.quadraticCurveTo((p.x + q.x) / 2, Math.min(p.y, q.y) - 28, q.x, q.y); c.stroke();
       });
       c.globalAlpha = 1; c.fillStyle = '#00f0ff'; c.font = '12px Consolas, monospace';
-      c.fillText(`[ ${active.name} ]`, Math.min(w - 160, Math.max(12, p.x - 30)), p.base - p.height - 60);
+      const label = `[ ${active.name} ]`;
+      c.fillText(label, Math.min(w - c.measureText(label).width - 12, Math.max(12, p.x - 30)), p.y - 12);
     }
     // Directional scrim protects hero copy without flattening the cinematic scene.
     const shade = c.createLinearGradient(0, 0, w, 0);

@@ -1,28 +1,48 @@
-import { skills } from '../data/content.js';
+import { experience, skills } from '../data/content.js';
 
 export function mountSkillNodes(onSelect) {
-  const host = document.querySelector('[data-skill-nodes]');
   const tooltip = document.querySelector('[data-skill-tooltip]');
-  host.innerHTML = skills.map(s => `<button class="skill-node" type="button" data-skill="${s.id}" aria-pressed="false"><span class="node-glyph" aria-hidden="true">${s.glyph}</span>${s.name}</button>`).join('');
-  let pinned = null, pinnedElement = null;
-  function show(id, source = pinnedElement) {
-    const skill = skills.find(s => s.id === id);
-    document.querySelectorAll('[data-skill]').forEach(el => {
-      el.classList.toggle('is-active', el.dataset.skill === id);
-      el.classList.toggle('is-related', !!skill?.related.includes(el.dataset.skill));
-      if (el.classList.contains('skill-node')) el.setAttribute('aria-pressed', String(el.dataset.skill === pinned));
+  const controls = [...document.querySelectorAll('[data-skill]')];
+  const skillById = new Map(skills.map(skill => [skill.id, skill]));
+  const jobs = new Map(experience.map(job => [job.id, job]));
+  const instruction = tooltip.textContent;
+  let pinned = null;
+  let hovered = null;
+  let focused = null;
+  let pillar = null;
+
+  function show() {
+    const source = hovered || focused || pinned;
+    const skill = skillById.get(hovered?.dataset.skill || pillar || source?.dataset.skill);
+    const id = skill?.id;
+    for (const control of controls) {
+      control.classList.toggle('is-active', control.dataset.skill === id);
+      control.classList.toggle('is-related', !!skill?.related.includes(control.dataset.skill));
+      control.setAttribute('aria-pressed', String(control.dataset.skill === pinned?.dataset.skill));
+    }
+    const roles = skill?.roles.map(role => {
+      const job = jobs.get(role);
+      return `${job.role} @ ${job.company}`;
     });
-    tooltip.textContent = skill ? `> ${skill.name} / ${skill.detail}` : '> Select a node to trace its connections.';
-    tooltip.classList.toggle('contextual', !!skill && !!source?.classList.contains('skill-tag'));
+    tooltip.textContent = skill
+      ? `> ${skill.name}${skill.familiarity ? ' (familiarity)' : ''} / ${roles.join(' · ') || 'No role listed'}`
+      : instruction;
+    tooltip.classList.toggle('contextual', !!skill && !pillar);
     onSelect(id);
   }
-  document.querySelectorAll('[data-skill]').forEach(el => {
-    el.addEventListener('pointerenter', () => show(el.dataset.skill, el));
-    el.addEventListener('pointerleave', () => show(pinned));
-    el.addEventListener('focus', () => show(el.dataset.skill, el));
-    el.addEventListener('blur', () => show(pinned));
-    el.addEventListener('click', () => { pinned = pinned === el.dataset.skill ? null : el.dataset.skill; pinnedElement = pinned ? el : null; show(pinned); });
+
+  for (const control of controls) {
+    control.addEventListener('pointerenter', () => { hovered = control; show(); });
+    control.addEventListener('pointerleave', () => { hovered = null; show(); });
+    control.addEventListener('focus', () => { focused = control; show(); });
+    control.addEventListener('blur', () => { focused = null; show(); });
+    control.addEventListener('click', () => { pinned = pinned === control ? null : control; show(); });
+  }
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && (pinned || hovered || focused || pillar)) {
+      pinned = hovered = focused = pillar = null;
+      show();
+    }
   });
-  document.addEventListener('keydown', event => { if (event.key === 'Escape') { pinned = null; show(null); } });
-  document.addEventListener('pillar-hover', event => show(event.detail || pinned));
+  document.addEventListener('pillar-hover', event => { pillar = event.detail; show(); });
 }

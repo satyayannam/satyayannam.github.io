@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630" role="img" aria-labelledby="title desc">
-  <title id="title">Satya Teja Yannam - Applied AI and Data Engineer</title>
-  <desc id="desc">Social preview card with AI systems, data products, and automation positioning.</desc>
+  <title id="title">Satya Teja Yannam | Data Engineer &amp; Founder of suprgig</title>
+  <desc id="desc">Social preview for Satya Teja Yannam’s portfolio.</desc>
   <rect width="1200" height="630" fill="#0b0d12"/>
   <path d="M0 0h1200v630H0z" fill="url(#g)"/>
   <defs>
@@ -18,8 +18,7 @@
     <path d="M770 385h256v66H770z"/>
   </g>
   <text x="86" y="184" fill="#8fe9df" font-family="Consolas, monospace" font-size="28" font-weight="700">SATYA TEJA YANNAM</text>
-  <text x="86" y="292" fill="#f5f7fb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="76" font-weight="800">Applied AI &amp;</text>
-  <text x="86" y="374" fill="#f5f7fb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="76" font-weight="800">Data Engineer</text>
-  <text x="86" y="456" fill="#aab4c3" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="30">AI systems. Data products. Automation.</text>
+  <text x="86" y="292" fill="#f5f7fb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="76" font-weight="800">Data Engineer</text>
+  <text x="86" y="374" fill="#f5f7fb" font-family="Inter, Segoe UI, Arial, sans-serif" font-size="76" font-weight="800">&amp; Founder of suprgig</text>
   <text x="86" y="525" fill="#8fe9df" font-family="Consolas, monospace" font-size="24">satyayannam.github.io</text>
 </svg>

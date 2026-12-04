@@ -1,18 +1,42 @@
 import { terminal } from '../data/content.js';
 
 export function mountTerminal(reduced) {
-  const output = document.querySelector('[data-terminal-output]');
+  const outputs = [...document.querySelectorAll('[data-terminal-output]')];
   const boot = document.querySelector('[data-boot]');
+  if (reduced.matches) { boot.remove(); return; }
   boot.textContent = terminal.boot;
-  document.querySelector('[data-terminal-command]').textContent = terminal.command;
-  if (reduced.matches) { output.textContent = terminal.output; boot.remove(); return; }
   boot.classList.add('boot-active');
-  setTimeout(() => boot.remove(), 1100);
+  outputs.forEach(output => { output.textContent = ''; });
+  outputs[0].classList.add('is-typing');
+  let line = 0;
   let length = 0;
-  const type = () => {
-    if (reduced.matches) length = terminal.output.length;
-    if (!document.hidden) output.textContent = terminal.output.slice(0, ++length);
-    if (length < terminal.output.length) setTimeout(type, 32);
-  };
-  setTimeout(type, 850);
+  let timer;
+
+  function finish() {
+    clearTimeout(timer);
+    boot.remove();
+    outputs.forEach((output, index) => {
+      output.textContent = terminal.lines[index].output;
+      output.classList.remove('is-typing');
+    });
+  }
+
+  function type() {
+    if (!document.hidden) {
+      const { output } = terminal.lines[line];
+      outputs[line].textContent = output.slice(0, ++length);
+      if (length === output.length) {
+        outputs[line].classList.remove('is-typing');
+        length = 0;
+        if (++line === outputs.length) return;
+        outputs[line].classList.add('is-typing');
+      }
+    }
+    timer = setTimeout(type, 24);
+  }
+
+  reduced.addEventListener('change', finish, { once: true });
+  document.querySelector('[data-motion-toggle]').addEventListener('click', finish, { once: true });
+  setTimeout(() => boot.remove(), 1100);
+  timer = setTimeout(type, 850);
 }

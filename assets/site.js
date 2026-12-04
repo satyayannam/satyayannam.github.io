@@ -1,10 +1,9 @@
-﻿import { Background } from './components/background.js';
+import { Background } from './components/background.js';
 import { mountSkillNodes } from './components/skill-nodes.js';
-import { mountTimeline } from './components/timeline.js';
+import { profile } from './data/content.js';
 import { mountTerminal } from './components/terminal.js';
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-mountTimeline();
 const background = new Background(document.querySelector('#neural-background'), reduced);
 mountSkillNodes(id => background.select(id));
 mountTerminal(reduced);
@@ -67,9 +66,9 @@ document.addEventListener('pointerleave', () => cursor.classList.remove('visible
 document.querySelector('[data-copy-email]').addEventListener('click', async event => {
   const button = event.currentTarget;
   try {
-    await navigator.clipboard.writeText('syannam2024@fau.edu');
+    await navigator.clipboard.writeText(profile.email);
     button.textContent = 'Copied';
     setTimeout(() => { button.textContent = 'Copy Email'; }, 1400);
-  } catch { location.href = 'mailto:syannam2024@fau.edu'; }
+  } catch { location.href = `mailto:${profile.email}`; }
 });
 if (location.hash) document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView();

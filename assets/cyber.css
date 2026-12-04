@@ -183,3 +183,45 @@ html:not(.js-ready) .menu-toggle { display: none; }
   .js-ready .reveal:not(.is-visible) { opacity: 1; transform: none; }
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.hero .terminal-line { font-size: .875rem; margin: 0 0 12px; }
+.hero .terminal-result p { margin: 0; min-height: 2.7em; }
+.hero .terminal-output { color: var(--ink); font: inherit; line-height: 1.5; }
+.hero .hero-name { min-height: 2.16em; margin: 0; font-size: clamp(2.75rem, 5.4vw, 4.9rem); }
+.hero .hero-name .terminal-output { color: var(--accent); line-height: 1.08; }
+.hero .terminal-line:nth-of-type(4) .terminal-output { font: 1rem/1.6 var(--font); }
+.hero-location { margin: 8px 0 18px; color: var(--muted); }
+.scene-window { height: clamp(240px, 49vh, 480px); }
+.node-header, .skill-tooltip { font-size: .875rem; }
+.about-copy + .about-copy { margin-top: 1rem; }
+.featured-project { margin-top: 1.75rem; }
+.featured-project > h3 { color: var(--magenta); margin-bottom: .6rem; }
+.featured-card { padding: 1.25rem; border: 1px solid #ff2bd68c; background: #130a19; box-shadow: 0 0 24px #ff2bd628; }
+.featured-card h4 { margin: 0 0 .5rem; color: #ff9fec; }
+.featured-card p { margin: 0 0 1rem; }
+.featured-card .button { border-color: #ff2bd688; color: #ffb6ef; }
+#skills .skills-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 23rem), 1fr)); }
+.skill-card .skill-nodes { display: flex; flex-wrap: wrap; margin-top: 12px; }
+.skill-card .skill-node { font-size: .875rem; padding: .45rem .65rem; min-height: 44px; }
+.skill-node small { color: var(--muted); font-size: .75rem; }
+.timeline-item { --role-accent: var(--accent); }
+.timeline-item[data-accent="founder"] { --role-accent: #ff73de; border-color: #ff2bd688; box-shadow: 0 0 28px #ff2bd621; }
+.timeline-item[data-accent="azure"] { --role-accent: #79c6ff; }
+.timeline-item[data-accent="aws"] { --role-accent: #ffbc65; }
+.timeline-item[data-accent="gcp"] { --role-accent: #8fe6b0; }
+.timeline-item::before { border-color: var(--role-accent); }
+.timeline-item .company { color: var(--role-accent); }
+.role-badges { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .5rem; }
+.cloud-badge { padding: 5px 8px; border: 1px solid currentColor; color: var(--role-accent); }
+.role-badges .present-badge { box-shadow: 0 0 15px #39ff1438; }
+.timeline-item[data-accent="founder"] .present-badge { color: var(--role-accent); border-color: #ff2bd688; box-shadow: 0 0 15px #ff2bd64d; }
+.role-bullets { margin: .75rem 0 1.25rem; padding-left: 1.25rem; font-size: 1rem; line-height: 1.65; }
+.role-bullets li + li { margin-top: .65rem; }
+.timeline-item .time, .timeline-item .role-location { font-size: .875rem; }
+.suprgig-link { border-color: #ff2bd688; background: #ff2bd60d; color: #ffb6ef; }
+.suprgig-link small { font-size: .875rem; letter-spacing: 0; }
+.education-card .git-command { margin: 0 0 1rem; }
+.education-card p + h3 { margin-top: 1.25rem; }
+
+.terminal-output.is-typing::after { content: "▌"; font: .875rem var(--mono); color: var(--accent); animation: blink 1s steps(1) infinite; }
